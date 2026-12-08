@@ -1,11 +1,17 @@
 const mongoose = require("mongoose");
 const env = require("./env");
-
 /**
  * Connect to MongoDB with sensible timeouts and retry configuration.
  */
+
 const connectDB = async () => {
   try {
+    console.log("Mongo URI exists:", !!env.MONGO_URI);
+    console.log("Mongo URI starts correctly:",
+      env.MONGO_URI?.startsWith("mongodb://") ||
+      env.MONGO_URI?.startsWith("mongodb+srv://")
+    );
+
     const conn = await mongoose.connect(env.MONGO_URI, {
       serverSelectionTimeoutMS: 5000,
       autoIndex: env.isDevelopment // auto-build indexes in development, handled manually or on startup in prod
