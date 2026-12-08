@@ -4,6 +4,15 @@ const path = require("path");
 // Load .env from project root
 dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 
+const result = dotenv.config({
+  path: path.resolve(__dirname, "../../.env")
+});
+
+console.log("ENV PATH:", path.resolve(__dirname, "../../.env"));
+console.log("ENV LOADED:", !result.error);
+console.log("MONGO_URI EXISTS:", !!process.env.MONGO_URI);
+console.log("MONGO_URI PREFIX:", process.env.MONGO_URI?.slice(0, 15));
+
 const env = {
   NODE_ENV: process.env.NODE_ENV || "development",
   PORT: parseInt(process.env.PORT, 10) || 5000,
