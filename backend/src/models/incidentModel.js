@@ -60,10 +60,9 @@ const incidentSchema = new mongoose.Schema(
       default: 1,
       min: 1
     },
-    socialEvidenceCount: {
-      type: Number,
-      default: 0,
-      min: 0
+    severityOverriddenByAdmin: {
+      type: Boolean,
+      default: false
     },
 
     // Administrative verification
@@ -90,10 +89,32 @@ const incidentSchema = new mongoose.Schema(
     confidenceSignals: {
       text: { type: Number, default: 0 },
       image: { type: Number, default: 0 },
+      modalityAgreement: { type: Number, default: 0.5 },
+      categoryAgreement: { type: Number, default: 0 },
       spatialAgreement: { type: Number, default: 0 },
       temporalAgreement: { type: Number, default: 0 },
       sourceEvidence: { type: Number, default: 0 },
       duplicateRisk: { type: Number, default: 0 }
+    },
+    confidenceExplanation: {
+      type: String,
+      default: ""
+    },
+    severityReason: {
+      type: String,
+      default: ""
+    },
+
+    // Synthetic demo data flags
+    isSynthetic: {
+      type: Boolean,
+      default: false,
+      index: true
+    },
+    seedBatchId: {
+      type: String,
+      default: null,
+      index: true
     }
   },
   {

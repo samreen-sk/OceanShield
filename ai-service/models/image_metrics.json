@@ -1,0 +1,319 @@
+{
+  "model": "MobileNetV3-Small (fine-tuned upper blocks + 8-class linear head)",
+  "model_version": "mobilenetv3-real-v1.0.0",
+  "experimental": true,
+  "classes_needing_more_data": [
+    "OIL_SPILL",
+    "PLASTIC_POLLUTION",
+    "DEAD_MARINE_LIFE",
+    "HARMFUL_ALGAL_BLOOM",
+    "FLOOD_HIGH_WATER",
+    "CYCLONE_STORM",
+    "SHIP_INCIDENT",
+    "OTHER"
+  ],
+  "dataset_note": "Trained and evaluated on genuine real-world photographs from Wikimedia Commons (data/real_images). No synthetic drawings.",
+  "device": "cpu",
+  "epochs": 12,
+  "train_samples": 106,
+  "validation_samples": 23,
+  "test_samples": 33,
+  "classes": [
+    "OIL_SPILL",
+    "PLASTIC_POLLUTION",
+    "DEAD_MARINE_LIFE",
+    "HARMFUL_ALGAL_BLOOM",
+    "FLOOD_HIGH_WATER",
+    "CYCLONE_STORM",
+    "SHIP_INCIDENT",
+    "OTHER"
+  ],
+  "accuracy": 0.5455,
+  "precision_macro": 0.5771,
+  "recall_macro": 0.5271,
+  "f1_macro": 0.5117,
+  "best_validation_macro_f1": 0.4482,
+  "confidence_distribution": {
+    "mean": 0.5473,
+    "min": 0.1792,
+    "p25": 0.3773,
+    "median": 0.4853,
+    "p75": 0.7243,
+    "max": 0.98
+  },
+  "hard_negative_evaluation": {
+    "total": 24,
+    "rejected_as_unknown_or_other": 17,
+    "rejection_rate": 0.7083,
+    "samples": [
+      {
+        "file": "hard_negative_000.jpg",
+        "predicted": "UNKNOWN",
+        "confidence": 0.4023,
+        "entropy_ratio": 0.7205,
+        "is_unknown": true
+      },
+      {
+        "file": "hard_negative_001.jpg",
+        "predicted": "UNKNOWN",
+        "confidence": 0.3134,
+        "entropy_ratio": 0.8718,
+        "is_unknown": true
+      },
+      {
+        "file": "hard_negative_002.jpg",
+        "predicted": "UNKNOWN",
+        "confidence": 0.3863,
+        "entropy_ratio": 0.7804,
+        "is_unknown": true
+      },
+      {
+        "file": "hard_negative_003.jpg",
+        "predicted": "OTHER",
+        "confidence": 0.4513,
+        "entropy_ratio": 0.7372,
+        "is_unknown": false
+      },
+      {
+        "file": "hard_negative_004.jpg",
+        "predicted": "SHIP_INCIDENT",
+        "confidence": 0.7127,
+        "entropy_ratio": 0.482,
+        "is_unknown": false
+      },
+      {
+        "file": "hard_negative_005.jpg",
+        "predicted": "UNKNOWN",
+        "confidence": 0.2193,
+        "entropy_ratio": 0.8569,
+        "is_unknown": true
+      },
+      {
+        "file": "hard_negative_006.jpg",
+        "predicted": "UNKNOWN",
+        "confidence": 0.326,
+        "entropy_ratio": 0.8171,
+        "is_unknown": true
+      },
+      {
+        "file": "hard_negative_007.jpg",
+        "predicted": "UNKNOWN",
+        "confidence": 0.1854,
+        "entropy_ratio": 0.933,
+        "is_unknown": true
+      },
+      {
+        "file": "hard_negative_008.jpg",
+        "predicted": "UNKNOWN",
+        "confidence": 0.2152,
+        "entropy_ratio": 0.9516,
+        "is_unknown": true
+      },
+      {
+        "file": "hard_negative_009.jpg",
+        "predicted": "SHIP_INCIDENT",
+        "confidence": 0.7518,
+        "entropy_ratio": 0.3455,
+        "is_unknown": false
+      }
+    ]
+  },
+  "confusion_matrix": [
+    [
+      1,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      4,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      3,
+      0,
+      0,
+      2,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      3,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      2,
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      3,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      3
+    ]
+  ],
+  "per_class": {
+    "OIL_SPILL": {
+      "precision": 1.0,
+      "recall": 0.3333,
+      "f1": 0.5,
+      "support": 3
+    },
+    "PLASTIC_POLLUTION": {
+      "precision": 0.6667,
+      "recall": 0.8,
+      "f1": 0.7273,
+      "support": 5
+    },
+    "DEAD_MARINE_LIFE": {
+      "precision": 0.75,
+      "recall": 0.5,
+      "f1": 0.6,
+      "support": 6
+    },
+    "HARMFUL_ALGAL_BLOOM": {
+      "precision": 0.5,
+      "recall": 1.0,
+      "f1": 0.6667,
+      "support": 3
+    },
+    "FLOOD_HIGH_WATER": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 3
+    },
+    "CYCLONE_STORM": {
+      "precision": 0.2,
+      "recall": 0.3333,
+      "f1": 0.25,
+      "support": 3
+    },
+    "SHIP_INCIDENT": {
+      "precision": 0.75,
+      "recall": 0.5,
+      "f1": 0.6,
+      "support": 6
+    },
+    "OTHER": {
+      "precision": 0.75,
+      "recall": 0.75,
+      "f1": 0.75,
+      "support": 4
+    }
+  },
+  "sample_predictions": {
+    "correct": [
+      {
+        "path": "data/real_images/OIL_SPILL/oil_spill_008.jpg",
+        "true_label": "OIL_SPILL",
+        "predicted_label": "OIL_SPILL",
+        "confidence": 0.4317
+      },
+      {
+        "path": "data/real_images/PLASTIC_POLLUTION/plastic_pollution_011.jpg",
+        "true_label": "PLASTIC_POLLUTION",
+        "predicted_label": "PLASTIC_POLLUTION",
+        "confidence": 0.7558
+      },
+      {
+        "path": "data/real_images/PLASTIC_POLLUTION/plastic_pollution_014.jpg",
+        "true_label": "PLASTIC_POLLUTION",
+        "predicted_label": "PLASTIC_POLLUTION",
+        "confidence": 0.8583
+      },
+      {
+        "path": "data/real_images/PLASTIC_POLLUTION/plastic_pollution_008.jpg",
+        "true_label": "PLASTIC_POLLUTION",
+        "predicted_label": "PLASTIC_POLLUTION",
+        "confidence": 0.8842
+      },
+      {
+        "path": "data/real_images/PLASTIC_POLLUTION/plastic_pollution_015.jpg",
+        "true_label": "PLASTIC_POLLUTION",
+        "predicted_label": "PLASTIC_POLLUTION",
+        "confidence": 0.8989
+      }
+    ],
+    "incorrect": [
+      {
+        "path": "data/real_images/OIL_SPILL/oil_spill_012.jpg",
+        "true_label": "OIL_SPILL",
+        "predicted_label": "FLOOD_HIGH_WATER",
+        "confidence": 0.2471
+      },
+      {
+        "path": "data/real_images/OIL_SPILL/oil_spill_007.jpg",
+        "true_label": "OIL_SPILL",
+        "predicted_label": "CYCLONE_STORM",
+        "confidence": 0.7371
+      },
+      {
+        "path": "data/real_images/PLASTIC_POLLUTION/plastic_pollution_010.jpg",
+        "true_label": "PLASTIC_POLLUTION",
+        "predicted_label": "DEAD_MARINE_LIFE",
+        "confidence": 0.5731
+      },
+      {
+        "path": "data/real_images/DEAD_MARINE_LIFE/dead_marine_life_005.jpg",
+        "true_label": "DEAD_MARINE_LIFE",
+        "predicted_label": "CYCLONE_STORM",
+        "confidence": 0.2741
+      },
+      {
+        "path": "data/real_images/DEAD_MARINE_LIFE/dead_marine_life_022.jpg",
+        "true_label": "DEAD_MARINE_LIFE",
+        "predicted_label": "CYCLONE_STORM",
+        "confidence": 0.423
+      }
+    ]
+  }
+}
