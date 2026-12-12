@@ -83,3 +83,69 @@
 ## Overall Vision
 
 To establish an intelligent, AI-assisted coastal incident management ecosystem that connects citizens, administrators, and responders through automated incident reporting, multimodal AI analysis, geospatial intelligence, and priority-based alerting.
+
+---
+
+## Setup, Dataset Preparation, Training & Running Tests
+
+### 1. Python AI Service (`ai-service/`)
+- **Supported Python:** Python `3.11+`
+- **Install dependencies:**
+  ```bash
+  cd ai-service
+  pip install -r requirements.txt
+  ```
+- **Build & validate the real-world image dataset (Wikimedia Commons):**
+  ```bash
+  python build_real_dataset.py
+  python validate_dataset.py
+  ```
+- **Train text and real-image models:**
+  ```bash
+  python train_text_model.py
+  python train_image_model.py
+  ```
+- **Start the FastAPI AI service (port 8000):**
+  ```bash
+  uvicorn app:app --host 0.0.0.0 --port 8000
+  ```
+- **Run Python tests:**
+  ```bash
+  pytest tests/test_ai_service.py -v
+  ```
+
+### 2. Node.js/Express Backend (`backend/`)
+- **Prerequisites:** Node.js `>= 18.0.0` and MongoDB (local or MongoDB Atlas)
+- **Environment Variables (`backend/.env`):**
+  - `NODE_ENV`, `PORT`, `MONGO_URI`, `MONGO_URI_TEST`
+  - `JWT_SECRET`, `JWT_EXPIRES_IN`, `JWT_REFRESH_SECRET`, `JWT_REFRESH_EXPIRES_IN`
+  - `CLIENT_URL`, `AI_SERVICE_URL`
+  - `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX`, `REPORT_RATE_LIMIT_MAX`
+  - `INCIDENT_CLUSTER_RADIUS_METERS`, `INCIDENT_CLUSTER_TIME_MINUTES`, `UPLOAD_MAX_SIZE_MB`, `ALLOW_DEMO_SEED`
+- **Install dependencies & start:**
+  ```bash
+  cd backend
+  npm install
+  npm start
+  ```
+- **Seed demo data (idempotent):**
+  ```bash
+  npm run seed
+  ```
+- **Key API Routes (`/api/v1`):**
+  - `GET /health`, `GET /ready`
+  - `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me`
+  - `POST /reports`, `GET /reports`, `GET /reports/my`, `GET /reports/nearby`, `GET /reports/:id`, `PATCH /reports/:id`, `DELETE /reports/:id`
+  - `GET /incidents`, `GET /incidents/:id`, `GET /incidents/:id/reports`, `PATCH /incidents/:id/status`
+  - `GET /map/heatmap`, `GET /map/markers`
+  - `GET /feedback`, `POST /feedback`
+  - `GET /admin/summary`, `GET /admin/analytics`, `GET /admin/audit-logs`
+- **Run backend unit & integration tests:**
+  ```bash
+  npx jest --runInBand
+  ```
+- **Run live End-to-End verification (MongoDB + FastAPI + Express):**
+  ```bash
+  node tests/e2e_live.js
+  ```
+

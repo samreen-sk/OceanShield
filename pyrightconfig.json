@@ -1,0 +1,10 @@
+{
+  "venvPath": "C:\\ProgramData",
+  "venv": "anaconda3",
+  "pythonVersion": "3.11",
+  "extraPaths": [
+    "ai-service",
+    "C:\\Users\\admin\\AppData\\Roaming\\Python\\Python311\\site-packages",
+    "C:\\ProgramData\\anaconda3\\Lib\\site-packages"
+  ]
+}

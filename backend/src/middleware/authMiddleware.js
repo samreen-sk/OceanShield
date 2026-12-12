@@ -7,19 +7,13 @@ const { errorResponse } = require("../utils/apiResponse");
  * Middleware to authenticate requests via JWT Bearer Token
  */
 const authenticate = async (req, res, next) => {
-  let token;
-
   if (
     req.headers.authorization &&
     req.headers.authorization.startsWith("Bearer")
   ) {
     try {
-      token = req.headers.authorization.split(" ")[1];
-
-      // Verify token
+      const token = req.headers.authorization.split(" ")[1];
       const decoded = jwt.verify(token, env.JWT_SECRET);
-
-      // Fetch user from DB (excluding passwordHash)
       const user = await User.findById(decoded.userId).select("-passwordHash");
 
       if (!user) {
@@ -39,6 +33,30 @@ const authenticate = async (req, res, next) => {
   }
 };
 
+/**
+ * Optional authentication: populates req.user if a valid Bearer token is present,
+ * otherwise continues as an anonymous public request without failing.
+ */
+const optionalAuthenticate = async (req, res, next) => {
+  if (
+    req.headers.authorization &&
+    req.headers.authorization.startsWith("Bearer")
+  ) {
+    try {
+      const token = req.headers.authorization.split(" ")[1];
+      const decoded = jwt.verify(token, env.JWT_SECRET);
+      const user = await User.findById(decoded.userId).select("-passwordHash");
+      if (user) {
+        req.user = user;
+      }
+    } catch (error) {
+      // Ignore invalid/expired token for optional public endpoints
+    }
+  }
+  next();
+};
+
 module.exports = {
-  authenticate
+  authenticate,
+  optionalAuthenticate
 };

@@ -2,6 +2,28 @@ const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const { ROLES } = require("../config/constants");
 
+const refreshTokenSchema = new mongoose.Schema(
+  {
+    tokenHash: {
+      type: String,
+      required: true
+    },
+    familyId: {
+      type: String,
+      required: true
+    },
+    expiresAt: {
+      type: Date,
+      required: true
+    },
+    createdAt: {
+      type: Date,
+      default: Date.now
+    }
+  },
+  { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -26,12 +48,17 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: [true, "Password is required"],
       minlength: [6, "Password must be at least 6 characters long"],
-      select: false // Exclude from query results by default
+      select: false
     },
     role: {
       type: String,
       enum: Object.values(ROLES),
       default: ROLES.CITIZEN
+    },
+    refreshTokens: {
+      type: [refreshTokenSchema],
+      default: [],
+      select: false
     }
   },
   {

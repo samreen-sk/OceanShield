@@ -11,7 +11,6 @@ const authRoutes = require("./routes/authRoutes");
 const reportRoutes = require("./routes/reportRoutes");
 const incidentRoutes = require("./routes/incidentRoutes");
 const mapRoutes = require("./routes/mapRoutes");
-const notificationRoutes = require("./routes/notificationRoutes");
 const feedbackRoutes = require("./routes/feedbackRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const { globalLimiter } = require("./middleware/rateLimitMiddleware");
@@ -23,10 +22,13 @@ require("./utils/auditLogger");
 
 const app = express();
 
+// Trust first proxy (safe for reverse proxies & accurate rate limiting / req.ip)
+app.set("trust proxy", 1);
+
 // Security Headers with Helmet
 app.use(
   helmet({
-    crossOriginResourcePolicy: { policy: "cross-origin" } // allows serving images cross-origin
+    crossOriginResourcePolicy: { policy: "cross-origin" }
   })
 );
 
@@ -39,13 +41,36 @@ app.use("/api", globalLimiter);
 // HTTP Request Logger
 if (env.isDevelopment) {
   app.use(morgan("dev"));
-} else {
+} else if (!env.isTest) {
   app.use(morgan("combined"));
 }
 
 // Request Payload Parsing
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+
+// Sanitize incoming objects against NoSQL operator injection ($ / . keys)
+const sanitizeObject = (obj) => {
+  if (!obj || typeof obj !== "object") return obj;
+  if (Array.isArray(obj)) {
+    return obj.map(sanitizeObject);
+  }
+  for (const key of Object.keys(obj)) {
+    if (key.startsWith("$") || key.includes(".")) {
+      delete obj[key];
+    } else if (typeof obj[key] === "object" && obj[key] !== null) {
+      sanitizeObject(obj[key]);
+    }
+  }
+  return obj;
+};
+
+app.use((req, res, next) => {
+  if (req.body) sanitizeObject(req.body);
+  if (req.query) sanitizeObject(req.query);
+  if (req.params) sanitizeObject(req.params);
+  next();
+});
 
 // Static directory for uploaded media
 app.use("/uploads", express.static(path.resolve(__dirname, "../uploads")));
@@ -60,7 +85,6 @@ apiV1Router.use("/auth", authRoutes);
 apiV1Router.use("/reports", reportRoutes);
 apiV1Router.use("/incidents", incidentRoutes);
 apiV1Router.use("/map", mapRoutes);
-apiV1Router.use("/notifications", notificationRoutes);
 apiV1Router.use("/feedback", feedbackRoutes);
 apiV1Router.use("/admin", adminRoutes);
 

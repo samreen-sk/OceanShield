@@ -1,0 +1,20 @@
+{
+  "source": "Wikimedia Commons (CC0 / Public Domain / CC-BY / CC-BY-SA / USGov / NOAA / NASA)",
+  "total_hazard_images": 162,
+  "hard_negative_images": 24,
+  "counts_per_class": {
+    "OIL_SPILL": 14,
+    "PLASTIC_POLLUTION": 26,
+    "DEAD_MARINE_LIFE": 30,
+    "HARMFUL_ALGAL_BLOOM": 15,
+    "FLOOD_HIGH_WATER": 16,
+    "CYCLONE_STORM": 13,
+    "SHIP_INCIDENT": 30,
+    "OTHER": 18
+  },
+  "splits": {
+    "train": 106,
+    "validation": 23,
+    "test": 33
+  }
+}

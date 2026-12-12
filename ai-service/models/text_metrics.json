@@ -1,0 +1,153 @@
+{
+  "model": "TfidfVectorizer + LogisticRegression",
+  "model_version": "text-tfidf-logreg-v2.0.0",
+  "total_samples": 240,
+  "train_samples": 192,
+  "test_samples": 48,
+  "classes": [
+    "OIL_SPILL",
+    "PLASTIC_POLLUTION",
+    "DEAD_MARINE_LIFE",
+    "FLOOD_HIGH_WATER",
+    "CYCLONE_STORM",
+    "HARMFUL_ALGAL_BLOOM",
+    "SHIP_INCIDENT",
+    "OTHER"
+  ],
+  "accuracy": 0.7083,
+  "precision_macro": 0.7614,
+  "recall_macro": 0.7083,
+  "f1_macro": 0.6849,
+  "confusion_matrix": [
+    [
+      5,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      5,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      5,
+      0,
+      0,
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      6,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      1,
+      5,
+      0,
+      0,
+      0
+    ],
+    [
+      2,
+      0,
+      1,
+      0,
+      0,
+      3,
+      0,
+      0
+    ],
+    [
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      4,
+      0
+    ],
+    [
+      0,
+      2,
+      0,
+      2,
+      0,
+      0,
+      1,
+      1
+    ]
+  ],
+  "per_class": {
+    "OIL_SPILL": {
+      "precision": 0.5556,
+      "recall": 0.8333,
+      "f1": 0.6667,
+      "support": 6
+    },
+    "PLASTIC_POLLUTION": {
+      "precision": 0.7143,
+      "recall": 0.8333,
+      "f1": 0.7692,
+      "support": 6
+    },
+    "DEAD_MARINE_LIFE": {
+      "precision": 0.8333,
+      "recall": 0.8333,
+      "f1": 0.8333,
+      "support": 6
+    },
+    "FLOOD_HIGH_WATER": {
+      "precision": 0.6667,
+      "recall": 1.0,
+      "f1": 0.8,
+      "support": 6
+    },
+    "CYCLONE_STORM": {
+      "precision": 1.0,
+      "recall": 0.8333,
+      "f1": 0.9091,
+      "support": 6
+    },
+    "HARMFUL_ALGAL_BLOOM": {
+      "precision": 0.75,
+      "recall": 0.5,
+      "f1": 0.6,
+      "support": 6
+    },
+    "SHIP_INCIDENT": {
+      "precision": 0.5714,
+      "recall": 0.6667,
+      "f1": 0.6154,
+      "support": 6
+    },
+    "OTHER": {
+      "precision": 1.0,
+      "recall": 0.1667,
+      "f1": 0.2857,
+      "support": 6
+    }
+  }
+}

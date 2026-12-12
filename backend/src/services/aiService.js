@@ -1,51 +1,65 @@
 const axios = require("axios");
+const fs = require("fs");
+const path = require("path");
 const env = require("../config/env");
-const { HAZARD_TYPES } = require("../config/constants");
 
 // Configurable client with timeout to prevent blocking Node event loop
 const aiClient = axios.create({
   baseURL: env.AI_SERVICE_URL,
-  timeout: 5000, // 5 second timeout
+  timeout: 10000,
   headers: {
     "Content-Type": "application/json"
   }
 });
 
 /**
- * Fallback baseline keyword classifier when Python AI service is unreachable
+ * Check Python AI service health & model readiness.
  */
-const fallbackRuleBasedTextClassifier = (text = "") => {
-  const lower = text.toLowerCase();
-  
-  if (lower.includes("oil") || lower.includes("sheen") || lower.includes("black water") || lower.includes("tarball")) {
-    return { hazard: HAZARD_TYPES.OIL_SPILL, confidence: 0.75 };
+const checkAiHealth = async () => {
+  try {
+    const response = await aiClient.get("/health", { timeout: 3000 });
+    return {
+      reachable: true,
+      ...response.data
+    };
+  } catch (error) {
+    return {
+      reachable: false,
+      status: "unavailable",
+      error: error.message
+    };
   }
-  if (lower.includes("plastic") || lower.includes("bottle") || lower.includes("debris") || lower.includes("trash") || lower.includes("net")) {
-    return { hazard: HAZARD_TYPES.PLASTIC_POLLUTION, confidence: 0.78 };
-  }
-  if (lower.includes("dead") || lower.includes("carcass") || lower.includes("fish kill") || lower.includes("dolphin") || lower.includes("turtle")) {
-    return { hazard: HAZARD_TYPES.DEAD_MARINE_LIFE, confidence: 0.82 };
-  }
-  if (lower.includes("flood") || lower.includes("high water") || lower.includes("surge") || lower.includes("inundat")) {
-    return { hazard: HAZARD_TYPES.FLOOD_HIGH_WATER, confidence: 0.80 };
-  }
-  if (lower.includes("cyclone") || lower.includes("storm") || lower.includes("hurricane") || lower.includes("gale") || lower.includes("wind")) {
-    return { hazard: HAZARD_TYPES.CYCLONE_STORM, confidence: 0.85 };
-  }
-  if (lower.includes("algae") || lower.includes("red tide") || lower.includes("algal") || lower.includes("green scum")) {
-    return { hazard: HAZARD_TYPES.HARMFUL_ALGAL_BLOOM, confidence: 0.79 };
-  }
-  if (lower.includes("ship") || lower.includes("vessel") || lower.includes("boat") || lower.includes("collision") || lower.includes("grounding")) {
-    return { hazard: HAZARD_TYPES.SHIP_INCIDENT, confidence: 0.76 };
-  }
-
-  return { hazard: HAZARD_TYPES.OTHER, confidence: 0.50 };
 };
 
 /**
- * Call Python AI service to classify report text
- * @param {string} text Report description
- * @returns {Promise<object>} Prediction result { hazard, confidence, probabilities, isFallback }
+ * Encode local image files into base64 payloads so Node and Python do not need a shared filesystem.
+ * @param {Array<{filename: string, url?: string, filePath: string}>} imageItems
+ * @returns {Array<{filename: string, url: string|null, contentBase64: string}>}
+ */
+const encodeImagesForTransfer = (imageItems = []) => {
+  const encoded = [];
+  for (const item of imageItems) {
+    if (item.filePath && fs.existsSync(item.filePath)) {
+      const buf = fs.readFileSync(item.filePath);
+      encoded.push({
+        filename: item.filename || path.basename(item.filePath),
+        url: item.url || null,
+        contentBase64: buf.toString("base64")
+      });
+    } else if (item.url) {
+      encoded.push({
+        filename: item.filename || "remote_image",
+        url: item.url,
+        contentBase64: null
+      });
+    }
+  }
+  return encoded;
+};
+
+/**
+ * Call Python AI service to classify report text (TF-IDF + Logistic Regression).
+ * Never fabricates predictions if the AI service is unavailable.
  */
 const classifyText = async (text) => {
   try {
@@ -53,98 +67,204 @@ const classifyText = async (text) => {
     if (response.data && response.data.success && response.data.prediction) {
       return {
         ...response.data.prediction,
-        isFallback: false
+        modelVersion: response.data.modelVersion || null,
+        isFallback: false,
+        error: null
       };
     }
     throw new Error("Unexpected payload structure from AI microservice");
   } catch (error) {
-    console.warn(`[AI Service Warning] Text classification fallback activated: ${error.message}`);
-    const fallback = fallbackRuleBasedTextClassifier(text);
+    console.warn(`[AI Service Warning] Text classification unavailable: ${error.message}`);
     return {
-      hazard: fallback.hazard,
-      confidence: fallback.confidence,
-      probabilities: { [fallback.hazard]: fallback.confidence },
-      isFallback: true
+      hazard: null,
+      confidence: null,
+      probabilities: {},
+      modelVersion: null,
+      isFallback: true,
+      error: error.message
     };
   }
 };
 
 /**
- * Call Python AI service to classify report image
- * @param {string} imageUrl URL of uploaded image
- * @returns {Promise<object>} Prediction result { hazard, confidence, probabilities, isFallback }
+ * Call Python AI service to classify one or more images via base64/URL transfer.
  */
-const classifyImage = async (imageUrl) => {
+const classifyImage = async (imageUrl = null, imagePath = null, imageBase64 = null) => {
   try {
-    const response = await aiClient.post("/predict/image", { imageUrl });
+    let payload = { imageUrl, imagePath, imageBase64 };
+    if (!imageBase64 && imagePath && fs.existsSync(imagePath)) {
+      payload.imageBase64 = fs.readFileSync(imagePath).toString("base64");
+      payload.imagePath = null;
+    }
+    const response = await aiClient.post("/predict/image", payload);
     if (response.data && response.data.success && response.data.prediction) {
       return {
         ...response.data.prediction,
-        isFallback: false
+        modelVersion: response.data.modelVersion || null,
+        isFallback: false,
+        error: null
       };
     }
     throw new Error("Unexpected payload structure from AI microservice");
   } catch (error) {
-    console.warn(`[AI Service Warning] Image classification fallback activated: ${error.message}`);
+    console.warn(`[AI Service Warning] Image classification unavailable: ${error.message}`);
     return {
-      hazard: HAZARD_TYPES.OTHER,
-      confidence: 0.50,
-      probabilities: { [HAZARD_TYPES.OTHER]: 0.50 },
-      isFallback: true
+      hazard: null,
+      confidence: null,
+      isUnknown: false,
+      probabilities: {},
+      modelVersion: null,
+      isFallback: true,
+      error: error.message
     };
   }
 };
 
 /**
- * Multimodal hazard prediction combining text and image
+ * Multimodal hazard prediction combining text and all uploaded images.
+ * Uses base64 transfer so Node and Python do not rely on shared disk paths.
+ *
  * @param {string} text Report text
- * @param {string|null} imageUrl Image URL if available
+ * @param {Array<{filename: string, url?: string, filePath?: string, contentBase64?: string}>|string|null} imagesOrUrl
+ * @param {string|null} [legacyImagePath] Optional legacy 3rd arg for backward compatibility
  * @returns {Promise<object>} Consolidated prediction
  */
-const getMultimodalPrediction = async (text, imageUrl = null) => {
+const getMultimodalPrediction = async (text, imagesOrUrl = [], legacyImagePath = null) => {
+  let imagesPayload = [];
+
+  if (Array.isArray(imagesOrUrl)) {
+    const withPaths = imagesOrUrl.filter((i) => i && (i.filePath || i.url || i.contentBase64));
+    const preEncoded = withPaths.filter((i) => i.contentBase64);
+    const toEncode = withPaths.filter((i) => !i.contentBase64);
+    imagesPayload = [...preEncoded, ...encodeImagesForTransfer(toEncode)];
+  } else if (typeof imagesOrUrl === "string" || legacyImagePath) {
+    imagesPayload = encodeImagesForTransfer([
+      {
+        filename: legacyImagePath ? path.basename(legacyImagePath) : "image",
+        url: typeof imagesOrUrl === "string" ? imagesOrUrl : null,
+        filePath: legacyImagePath
+      }
+    ]);
+  }
+
   try {
-    const response = await aiClient.post("/predict/multimodal", { text, imageUrl });
+    const response = await aiClient.post("/predict/multimodal", {
+      text,
+      images: imagesPayload
+    });
+
     if (response.data && response.data.success && response.data.prediction) {
-      return response.data.prediction;
+      const pred = response.data.prediction;
+      return {
+        hazard: pred.hazard || null,
+        confidence: pred.confidence ?? null,
+        fusionConfidence: pred.fusionConfidence ?? pred.confidence ?? null,
+        finalPrediction: pred.finalPrediction || {
+          hazard: pred.hazard || null,
+          confidence: pred.confidence ?? null,
+          source: pred.modalityAgreement || "MULTIMODAL"
+        },
+        textPrediction: pred.textPrediction || null,
+        imagePrediction: pred.imagePrediction || null,
+        imagePredictions: Array.isArray(pred.imagePredictions) ? pred.imagePredictions : [],
+        modalityAgreement: pred.modalityAgreement || "TEXT_ONLY",
+        requiresHumanReview: Boolean(pred.requiresHumanReview),
+        modelVersion: pred.modelVersion || response.data.modelVersion || {},
+        aiAvailable: Boolean(pred.aiAvailable !== false),
+        isFallback: false,
+        error: null
+      };
     }
-  } catch (error) {
-    // If multimodal endpoint fails, perform independent calls
-  }
+    throw new Error("Unexpected multimodal payload from AI microservice");
+  } catch (multimodalError) {
+    // Fallback to individual endpoints if multimodal endpoint is partially unavailable
+    const textPred = await classifyText(text);
+    const imagePredictions = [];
 
-  const textPred = await classifyText(text);
-  let imagePred = null;
+    for (const img of imagesPayload) {
+      const res = await classifyImage(img.url, null, img.contentBase64);
+      imagePredictions.push({
+        filename: img.filename,
+        url: img.url || null,
+        ...res
+      });
+    }
 
-  if (imageUrl) {
-    imagePred = await classifyImage(imageUrl);
-  }
+    const validImgs = imagePredictions.filter(
+      (p) => !p.isFallback && p.hazard && !p.isUnknown && typeof p.confidence === "number"
+    );
+    const bestImg = validImgs.sort((a, b) => b.confidence - a.confidence)[0] || null;
 
-  // Weight combination (default: 60% text, 40% image if image present)
-  let predictedHazard = textPred.hazard;
-  let combinedConfidence = textPred.confidence;
+    const textOk = Boolean(textPred && !textPred.isFallback && textPred.hazard);
+    const imgOk = Boolean(bestImg);
 
-  if (imagePred && !imagePred.isFallback) {
-    if (imagePred.hazard === textPred.hazard) {
-      // Documented fusion formula: 0.6*text + 0.4*image + 0.05, capped at 0.99
-      const fused = (textPred.confidence * 0.6) + (imagePred.confidence * 0.4) + 0.05;
-      // Corroborating evidence should never reduce confidence compared with text alone
-      combinedConfidence = Math.min(0.99, Math.max(textPred.confidence, fused));
-    } else {
-      // Conflicting text and image: text takes precedence
-      predictedHazard = textPred.hazard;
+    let chosenHazard = null;
+    let combinedConfidence = null;
+    let modalityAgreement = "UNAVAILABLE";
+    let requiresHumanReview = false;
+
+    if (textOk && imgOk) {
+      if (textPred.hazard === bestImg.hazard) {
+        modalityAgreement = "AGREE";
+        chosenHazard = textPred.hazard;
+        combinedConfidence = Math.min(
+          0.99,
+          textPred.confidence * 0.55 + bestImg.confidence * 0.45 + 0.05
+        );
+      } else {
+        modalityAgreement = "DISAGREE";
+        requiresHumanReview = true;
+        if (bestImg.confidence >= textPred.confidence + 0.15) {
+          chosenHazard = bestImg.hazard;
+          combinedConfidence = Math.max(0.15, bestImg.confidence * 0.75);
+        } else {
+          chosenHazard = textPred.hazard;
+          combinedConfidence = Math.max(0.15, textPred.confidence * 0.75);
+        }
+      }
+    } else if (textOk) {
+      modalityAgreement = "TEXT_ONLY";
+      chosenHazard = textPred.hazard;
       combinedConfidence = textPred.confidence;
+    } else if (imgOk) {
+      modalityAgreement = "IMAGE_ONLY";
+      chosenHazard = bestImg.hazard;
+      combinedConfidence = bestImg.confidence;
     }
-  }
 
-  return {
-    hazard: predictedHazard,
-    confidence: parseFloat(combinedConfidence.toFixed(4)),
-    textPrediction: textPred,
-    imagePrediction: imagePred
-  };
+    const aiAvailable = textOk || imgOk;
+    const errorMsg = aiAvailable ? null : multimodalError.message || textPred.error || "AI service unavailable";
+
+    return {
+      hazard: chosenHazard,
+      confidence: combinedConfidence !== null ? parseFloat(combinedConfidence.toFixed(4)) : null,
+      fusionConfidence: combinedConfidence !== null ? parseFloat(combinedConfidence.toFixed(4)) : null,
+      finalPrediction: {
+        hazard: chosenHazard,
+        confidence: combinedConfidence !== null ? parseFloat(combinedConfidence.toFixed(4)) : null,
+        source: modalityAgreement
+      },
+      textPrediction: textPred,
+      imagePrediction: bestImg || imagePredictions[0] || null,
+      imagePredictions,
+      modalityAgreement,
+      requiresHumanReview,
+      modelVersion: {
+        text: textPred.modelVersion || null,
+        image: bestImg?.modelVersion || null,
+        fusion: "node-fallback-v1"
+      },
+      aiAvailable,
+      isFallback: !aiAvailable,
+      error: errorMsg
+    };
+  }
 };
 
 module.exports = {
+  checkAiHealth,
   classifyText,
   classifyImage,
-  getMultimodalPrediction
+  getMultimodalPrediction,
+  encodeImagesForTransfer
 };

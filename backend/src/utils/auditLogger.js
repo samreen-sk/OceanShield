@@ -1,6 +1,25 @@
 const AuditLog = require("../models/auditLogModel");
 
 /**
+ * Extract and sanitize client IP address from Express request.
+ * Uses req.ip (respecting Express trust proxy) and strips IPv6-mapped IPv4 prefix.
+ * @param {object} req Express request
+ * @returns {string|null}
+ */
+const extractSanitizedIp = (req) => {
+  if (!req) return null;
+  let rawIp = req.ip || req.socket?.remoteAddress || null;
+  if (!rawIp || typeof rawIp !== "string") return null;
+
+  // Strip IPv6-mapped IPv4 prefix and any unexpected characters
+  rawIp = rawIp.replace(/^::ffff:/i, "").trim();
+  if (!/^[0-9a-fA-F.:]+$/.test(rawIp)) {
+    return null;
+  }
+  return rawIp.slice(0, 45);
+};
+
+/**
  * Record an audit log entry safely
  * @param {object} params
  * @param {string|null} params.actorId User ID performing action
@@ -19,13 +38,9 @@ const recordAuditLog = async ({
   req = null
 }) => {
   try {
-    let ipAddress = null;
-    let userAgent = null;
-
-    if (req) {
-      ipAddress = req.headers["x-forwarded-for"] || req.socket.remoteAddress || null;
-      userAgent = req.headers["user-agent"] || null;
-    }
+    const ipAddress = extractSanitizedIp(req);
+    const rawUa = req?.headers?.["user-agent"];
+    const userAgent = typeof rawUa === "string" ? rawUa.slice(0, 256) : null;
 
     // Sanitize metadata to prevent logging sensitive keys
     const sanitizedMetadata = { ...metadata };
@@ -33,6 +48,7 @@ const recordAuditLog = async ({
     delete sanitizedMetadata.passwordHash;
     delete sanitizedMetadata.token;
     delete sanitizedMetadata.refreshToken;
+    delete sanitizedMetadata.accessToken;
 
     await AuditLog.create({
       actorId,
@@ -48,9 +64,9 @@ const recordAuditLog = async ({
   }
 };
 
-// Expose globally for convenience
 global.recordAuditLog = recordAuditLog;
 
 module.exports = {
-  recordAuditLog
+  recordAuditLog,
+  extractSanitizedIp
 };

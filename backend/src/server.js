@@ -1,12 +1,23 @@
 const app = require("./app");
 const env = require("./config/env");
 const { connectDB, disconnectDB } = require("./config/db");
+const {
+  startProcessingScheduler,
+  stopProcessingScheduler,
+  recoverStuckProcessingReports
+} = require("./jobs/aiProcessingJob");
 
 let server;
 
 const startServer = async () => {
   // Connect to database first
   await connectDB();
+
+  // Recover any reports left in PROCESSING before restart and start periodic scheduler
+  recoverStuckProcessingReports(1).catch((err) => {
+    console.warn("[Recovery] Initial startup recovery warning:", err.message);
+  });
+  startProcessingScheduler(30000);
 
   server = app.listen(env.PORT, () => {
     console.log(`=================================================`);
@@ -23,6 +34,7 @@ const startServer = async () => {
 // Graceful Shutdown
 const handleShutdown = async (signal) => {
   console.log(`\n[Server] Received ${signal}. Commencing graceful shutdown...`);
+  stopProcessingScheduler();
   if (server) {
     server.close(async () => {
       console.log("[Server] HTTP server closed.");
